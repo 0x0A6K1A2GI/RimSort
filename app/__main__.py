@@ -36,10 +36,7 @@ from types import TracebackType
 
 from loguru import logger
 
-from app.controllers.app_controller import AppController
 from app.utils.app_info import AppInfo
-from app.utils.single_instance import SingleInstanceLock
-from app.views.dialogue import show_fatal_error
 
 SYSTEM = platform.system()
 # Watchdog conditionals
@@ -73,6 +70,8 @@ def handle_exception(
     if issubclass(exc_type, KeyboardInterrupt):
         sys.__excepthook__(exc_type, exc_value, exc_traceback)
     else:  # Anything else, we want to log an error and notify the user
+        from app.views.dialogue import show_fatal_error
+
         logger.opt(exception=(exc_type, exc_value, exc_traceback)).error(
             "The main application loop has failed with an uncaught exception"
         )
@@ -107,6 +106,9 @@ if "--disable-updater" in sys.argv:
 
 
 def main_thread() -> None:
+    from app.controllers.app_controller import AppController
+    from app.views.dialogue import show_fatal_error
+
     app_controller = None
     try:
         app_controller = AppController()
@@ -183,7 +185,14 @@ if __name__ == "__main__":
         runpy.run_path(sys.argv[0], run_name="__main__")
         sys.exit(0)
 
-    if len(sys.argv) > 1 and sys.argv[1] in ["build-db", "--help", "--version"]:
+    if len(sys.argv) > 1 and sys.argv[1] in [
+        "build-db",
+        "sort",
+        "list",
+        "check",
+        "--help",
+        "--version",
+    ]:
         # CLI mode - import and run without any GUI setup
         try:
             from app.cli.main import cli
@@ -207,6 +216,7 @@ if __name__ == "__main__":
         DEBUG_MODE = debug_file_path.exists() and debug_file_path.is_file()
 
     from app.utils.log_setup import setup_logging
+    from app.utils.single_instance import SingleInstanceLock
 
     setup_logging(log_dir=AppInfo().user_log_folder, debug=DEBUG_MODE)
 

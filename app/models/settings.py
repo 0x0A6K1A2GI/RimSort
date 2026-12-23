@@ -178,7 +178,11 @@ class Settings(QObject):
         self.theme_name: str = "RimPy"
         self.disable_save_button_blinking: bool = False
 
-        self.font_family: str = QApplication.font().family()
+        self.font_family: str = (
+            QApplication.font().family()
+            if QApplication.instance() is not None
+            else ""
+        )
         self.font_size: int = 12
 
         # Language
